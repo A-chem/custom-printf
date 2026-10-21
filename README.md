@@ -1,174 +1,142 @@
 # ft_printf
 
-A custom implementation of the C standard library function `printf`, developed as part of the 42 School curriculum.
+A small C static library that reimplements the core behavior of the standard `printf` function for the conversion specifiers required by the 42 School `ft_printf` project.
 
-This project recreates the core behavior of `printf` from scratch in C, without using the original `printf` function or external formatting libraries. It focuses on variadic functions, format-string parsing, type conversion, low-level output, and static library development.
+The implementation parses a format string, retrieves variadic arguments with `<stdarg.h>`, writes output directly with `write(2)`, and returns the number of characters written.
 
----
-
-## Table of Contents
-
-- [About the Project](#about-the-project)
-- [Features](#features)
-- [Supported Conversions](#supported-conversions)
-- [Function Prototype](#function-prototype)
-- [Project Structure](#project-structure)
-- [Compilation](#compilation)
-- [Usage](#usage)
-- [Example](#example)
-- [Technical Concepts](#technical-concepts)
-- [Project Requirements](#project-requirements)
-- [Author](#author)
-- [License](#license)
-
----
-
-## About the Project
-
-The goal of `ft_printf` is to reproduce the behavior of the standard C `printf` function for a defined set of conversion specifiers.
-
-The function accepts a format string followed by a variable number of arguments. It analyzes the format string, identifies conversion characters, retrieves the corresponding arguments, and writes the formatted output to standard output.
-
-This implementation is compiled into a static library named:
-
-```text
-libftprintf.a
-```
-
-The project is implemented using low-level C functions and follows the coding standards required by the 42 School curriculum.
-
----
+> This repository is an educational 42 School project. It is a library rather than a standalone executable, so it does not include an application entry point or a built-in test runner.
 
 ## Features
 
-- Custom implementation of `printf`
-- Support for variadic arguments
-- Format-string parsing
-- Character, string, integer, unsigned integer, hexadecimal, and pointer output
-- Correct return value containing the number of printed characters
-- Static library generation
-- Modular source code organization
-- Compilation with strict compiler flags
-- No dependency on the standard `printf` function
+- Variadic function interface through `ft_printf(const char *str, ...)`.
+- Format-string parsing with support for:
+  - `%c` — character
+  - `%s` — string
+  - `%p` — pointer address with a `0x` prefix
+  - `%d` and `%i` — signed decimal integers
+  - `%u` — unsigned decimal integers
+  - `%x` — lowercase hexadecimal
+  - `%X` — uppercase hexadecimal
+  - `%%` — literal percent sign
+- Modular conversion helpers for characters, strings, signed and unsigned integers, hexadecimal values, and addresses.
+- Static library output: `libftprintf.a`.
+- Strict compiler flags: `-Wall -Wextra -Werror`.
+- No use of the standard `printf` function or external formatting libraries.
+- `(null)` output for null string arguments.
 
----
+## Supported conversions
 
-## Supported Conversions
+| Conversion | Behavior |
+| --- | --- |
+| `%c` | Writes one character. |
+| `%s` | Writes a string; a null string is rendered as `(null)`. |
+| `%p` | Writes `0x` followed by the address in lowercase hexadecimal. |
+| `%d` / `%i` | Writes a signed decimal integer. |
+| `%u` | Writes an unsigned decimal integer. |
+| `%x` | Writes an unsigned hexadecimal integer using lowercase digits. |
+| `%X` | Writes an unsigned hexadecimal integer using uppercase digits. |
+| `%%` | Writes a literal `%`. |
 
-| Conversion | Description |
-|------------|-------------|
-| `%c` | Prints a single character |
-| `%s` | Prints a string |
-| `%p` | Prints a pointer address in hexadecimal format |
-| `%d` | Prints a signed decimal integer |
-| `%i` | Prints a signed decimal integer |
-| `%u` | Prints an unsigned decimal integer |
-| `%x` | Prints an unsigned hexadecimal integer using lowercase letters |
-| `%X` | Prints an unsigned hexadecimal integer using uppercase letters |
-| `%%` | Prints a literal percent sign |
+## Tech stack
 
----
+- **Language:** C
+- **Build system:** GNU Make
+- **Compiler:** `cc`
+- **Runtime interfaces:** POSIX `write`, variadic arguments from `<stdarg.h>`
+- **Artifact:** static archive `libftprintf.a`
 
-## Function Prototype
+No framework, database, external dependency, Docker configuration, environment variables, or network service is used by this project.
 
-```c
-int ft_printf(const char *format, ...);
+## Architecture
+
+`ft_printf` scans the format string and dispatches each conversion to a dedicated output helper. The helpers recursively print numeric values where appropriate and return character counts that are accumulated by the top-level function.
+
+```mermaid
+flowchart LR
+    A[Caller] --> B[ft_printf]
+    B --> C{Format character}
+    C -->|c| D[ft_putchar]
+    C -->|s| E[ft_putstr]
+    C -->|d / i| F[ft_putnbr]
+    C -->|u| G[ft_unsigned_putnbr]
+    C -->|x / X| H[ft_puthex]
+    C -->|p| I[ft_putstr("0x") + ft_putadr]
+    C -->|%| D
+    D --> J[write stdout]
+    E --> J
+    F --> J
+    G --> J
+    H --> J
+    I --> J
 ```
 
-### Parameters
-
-- `format`: A string containing regular characters and conversion specifiers.
-- `...`: A variable number of arguments corresponding to the conversion specifiers.
-
-### Return Value
-
-The function returns the total number of characters written to standard output.
-
----
-
-## Project Structure
+## Project structure
 
 ```text
 42-Cursus-ft_printf/
-├── en.subject.pdf
-├── README.md
+├── README.md          # Project documentation
+├── en.subject.pdf     # 42 School project subject
 └── src/
-    ├── Makefile
-    ├── ft_printf.c
-    ├── ft_printf.h
-    ├── ft_putadr.c
-    ├── ft_putchar.c
-    ├── ft_puthex.c
-    ├── ft_putnbr.c
-    ├── ft_putstr.c
-    └── ft_unsigned_putnbr.c
+    ├── Makefile       # Build and cleanup targets
+    ├── ft_printf.h    # Public declarations and required headers
+    ├── ft_printf.c    # Format parser and conversion dispatcher
+    ├── ft_putchar.c   # %c and literal character output
+    ├── ft_putstr.c    # %s string output
+    ├── ft_putnbr.c    # %d and %i signed integer output
+    ├── ft_unsigned_putnbr.c # %u unsigned integer output
+    ├── ft_puthex.c    # %x and %X hexadecimal output
+    └── ft_putadr.c    # %p address output
 ```
 
-### Source Files
+## Prerequisites
 
-| File | Description |
-|------|-------------|
-| `ft_printf.c` | Main format-string parser and conversion dispatcher |
-| `ft_printf.h` | Header file containing declarations and required includes |
-| `ft_putchar.c` | Handles character output for `%c` |
-| `ft_putstr.c` | Handles string output for `%s` |
-| `ft_putnbr.c` | Handles signed decimal output for `%d` and `%i` |
-| `ft_unsigned_putnbr.c` | Handles unsigned decimal output for `%u` |
-| `ft_puthex.c` | Handles hexadecimal output for `%x` and `%X` |
-| `ft_putadr.c` | Handles pointer address output for `%p` |
-| `Makefile` | Builds and manages the `libftprintf.a` static library |
+The repository does not declare minimum tool versions. You need:
 
----
+- A C compiler available as `cc`.
+- GNU Make.
+- A POSIX-compatible environment providing `unistd.h` and `write`.
 
-## Compilation
+The Makefile compiles with:
 
-Navigate to the `src` directory and run:
+```text
+-Wall -Wextra -Werror
+```
+
+## Build the library
+
+From the repository root:
+
+```bash
+make -C src
+```
+
+Or from inside `src`:
 
 ```bash
 cd src
 make
 ```
 
-This generates the static library:
+A successful build is intended to produce:
 
 ```text
-libftprintf.a
+src/libftprintf.a
 ```
 
-### Available Makefile Commands
+### Make targets
 
 | Command | Description |
-|---------|-------------|
-| `make` | Compiles the project and creates `libftprintf.a` |
-| `make clean` | Removes object files |
-| `make fclean` | Removes object files and the static library |
-| `make re` | Performs a complete rebuild |
+| --- | --- |
+| `make -C src` | Build the static library. |
+| `make -C src clean` | Remove object files. |
+| `make -C src fclean` | Remove object files and `libftprintf.a`. |
+| `make -C src re` | Clean and rebuild the library. |
 
-The project is compiled using strict flags:
+> **Build note:** the current `src/Makefile` contains a trailing semicolon in the `OBJ` assignment. If your `make`/`ar` invocation treats that semicolon as part of the final object-file name, remove the semicolon so the line ends after `$(SRC:.c=.o)` before building.
 
-```text
--Wall -Wextra -Werror
-```
+## Use the library
 
----
-
-## Usage
-
-To use `ft_printf` in another C project, include the project header and link the static library during compilation:
-
-```bash
-cc -Wall -Wextra -Werror main.c src/libftprintf.a -I src -o program
-```
-
-Include the header in your source file:
-
-```c
-#include "ft_printf.h"
-```
-
----
-
-## Example
+Include the project header and link the archive when compiling your own C program:
 
 ```c
 #include "ft_printf.h"
@@ -176,88 +144,47 @@ Include the header in your source file:
 int main(void)
 {
     int number;
-    int value;
 
     number = 42;
-    value = 255;
-
     ft_printf("Hello, %s!\n", "world");
     ft_printf("Character: %c\n", 'A');
-    ft_printf("Signed number: %d\n", number);
-    ft_printf("Integer: %i\n", number);
-    ft_printf("Unsigned number: %u\n", 4294967295u);
-    ft_printf("Lowercase hexadecimal: %x\n", value);
-    ft_printf("Uppercase hexadecimal: %X\n", value);
-    ft_printf("Pointer address: %p\n", &number);
-    ft_printf("Percentage: %%\n");
-
+    ft_printf("Signed: %d\n", number);
+    ft_printf("Unsigned: %u\n", 4294967295u);
+    ft_printf("Hexadecimal: %x / %X\n", 255, 255);
+    ft_printf("Address: %p\n", &number);
+    ft_printf("Percent: %%\n");
     return (0);
 }
 ```
 
-Example compilation:
+Compile and run it from the repository root:
 
 ```bash
 cc -Wall -Wextra -Werror main.c src/libftprintf.a -I src -o test_printf
 ./test_printf
 ```
 
----
+### API
 
-## Technical Concepts
+```c
+int ft_printf(const char *str, ...);
+```
 
-This project provides practical experience with:
-
-- Variadic functions and macros:
-  - `va_start`
-  - `va_arg`
-  - `va_end`
-- Format-string parsing
-- Type conversion
-- Decimal and hexadecimal number systems
-- Pointer representation
-- Recursive number printing
-- Low-level output using `write`
-- Static library creation
-- Modular C project organization
-- Memory and error management
-- Compliance with the 42 School Norm
-
----
-
-## Project Requirements
-
-The implementation follows the main requirements of the 42 School `ft_printf` project:
-
-- The standard `printf` function must not be used.
-- External formatting libraries are not allowed.
-- The project must be written in C.
-- The project must compile without warnings or errors.
-- The code must follow the 42 School coding standards.
-- The function must return the number of characters printed.
-- The required conversion specifiers must be supported.
-- The implementation must be provided as a static library.
-- No unnecessary global variables should be used.
-
----
+- `str`: format string containing literal text and supported conversion specifiers.
+- `...`: arguments corresponding to the conversion specifiers.
+- **Return value:** the number of characters written, or `-1` when the initial output check fails.
 
 ## Testing
 
-The output of `ft_printf` can be compared with the standard `printf` function using equivalent test cases.
+No automated test suite or test target is present in the repository. For manual validation, compare equivalent calls to the system `printf` and `ft_printf`, including:
 
-Useful test cases include:
-
-- Empty strings
-- Multiple conversion specifiers
-- Negative numbers
-- Zero values
-- Maximum and minimum integer values
-- Null strings
-- Null pointers
-- Lowercase and uppercase hexadecimal output
-- Literal percent signs
-- Long format strings
-- Mixed text and conversions
+- Empty and long format strings.
+- Multiple conversions in one format string.
+- Zero, negative, maximum, and minimum integer values.
+- Null strings and pointer values.
+- Lowercase and uppercase hexadecimal output.
+- Literal percent signs.
+- Return-value comparisons.
 
 Example comparison:
 
@@ -266,7 +193,54 @@ printf("Number: %d, Hex: %x\n", 42, 42);
 ft_printf("Number: %d, Hex: %x\n", 42, 42);
 ```
 
----
+## Configuration and deployment
+
+There is no runtime configuration, database, server, container setup, or deployment process in this repository. The deliverable is the locally built static archive `src/libftprintf.a`, which can be linked into another C program.
+
+## Troubleshooting
+
+### `make` cannot find an object file ending in `;`
+
+Check the `OBJ` assignment in `src/Makefile`. The current line includes a trailing semicolon. Remove it if your toolchain includes it in the archive command, then rebuild:
+
+```bash
+make -C src fclean
+make -C src
+```
+
+### `ft_printf.h: No such file or directory`
+
+Add the `src` directory to the include path when compiling a consumer program:
+
+```bash
+-I src
+```
+
+### Warnings are treated as errors
+
+The project uses `-Wall -Wextra -Werror`. Fix compiler warnings rather than removing the flags so the build remains consistent with the repository configuration.
+
+## Contributing
+
+Contributions and educational improvements are welcome.
+
+1. Fork the repository.
+2. Create a focused branch:
+
+   ```bash
+   git checkout -b improve-description
+   ```
+
+3. Make and review your changes.
+4. Build the library with `make -C src` and manually test affected conversions.
+5. Commit with a clear message.
+6. Push the branch and open a pull request describing the change and validation performed.
+
+When changing conversion behavior, include reproducible comparison cases against the system `printf` where applicable.
+
+## Roadmap
+
+No formal roadmap is defined in the repository. Possible future improvements should be proposed in an issue before implementation, such as adding an automated comparison test suite or extending format handling beyond the currently implemented conversions.
 
 ## Author
 
@@ -274,10 +248,11 @@ ft_printf("Number: %d, Hex: %x\n", 42, 42);
 
 - GitHub: [@A-chem](https://github.com/A-chem)
 
----
-
 ## License
 
-This project was created for educational purposes as part of the 42 School curriculum.
+No license file is currently present in the repository. Until a license is added, reuse and distribution permissions are not explicitly specified.
 
-The repository is intended to demonstrate the implementation process and concepts involved in recreating a formatted-output function in C.
+## Acknowledgments
+
+- Developed as part of the [42 School](https://42.fr/) curriculum.
+- The included `en.subject.pdf` contains the project subject used as the educational reference.
